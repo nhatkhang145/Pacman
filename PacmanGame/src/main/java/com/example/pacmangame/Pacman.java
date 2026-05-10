@@ -10,7 +10,7 @@ public class Pacman {
 
     private Direction currentDirection = Direction.NONE;
     private Direction nextDirection = Direction.NONE;
-    
+
     private int animationFrame = 0;
 
     public Pacman(int startX, int startY) {
@@ -18,15 +18,42 @@ public class Pacman {
         this.y = startY;
     }
 
-    public int getX() { return x; }
-    public int getY() { return y; }
-    public void setX(int x) { this.x = x; }
-    public void setY(int y) { this.y = y; }
-    public int getSpeed() { return speed; }
-    public void setSpeed(int speed) { this.speed = speed; }
-    
-    public Direction getCurrentDirection() { return currentDirection; }
-    
+    public int getX() {
+        return x;
+    }
+
+    public int getY() {
+        return y;
+    }
+
+    public void setX(int x) {
+        this.x = x;
+    }
+
+    public void setY(int y) {
+        this.y = y;
+    }
+
+    public int getSpeed() {
+        return speed;
+    }
+
+    public void setSpeed(int speed) {
+        this.speed = speed;
+    }
+
+    public Direction getCurrentDirection() {
+        return currentDirection;
+    }
+
+    public void setCurrentDirection(Direction dir) {
+        this.currentDirection = dir;
+    }
+
+    public Direction getNextDirection() {
+        return nextDirection;
+    }
+
     public void setNextDirection(Direction dir) {
         this.nextDirection = dir;
     }
@@ -35,14 +62,16 @@ public class Pacman {
         if (currentDirection != Direction.NONE) {
             animationFrame++;
         }
-        // Chỉ cho phép rẽ/đổi hướng khi Pac-Man nằm khớp chính xác với ô lưới (Grid-aligned)
+        // Chỉ cho phép rẽ/đổi hướng khi Pac-Man nằm khớp chính xác với ô lưới
+        // (Grid-aligned)
         // Điều này đảm bảo Pac-Man không đi lệch khỏi đường ray.
         if (x % GameManager.TILE_SIZE == 0 && y % GameManager.TILE_SIZE == 0) {
-            
-            // 1. Kiểm tra xem hướng đệm (nextDirection) có hợp lệ không (có bị tường chặn không)
+
+            // 1. Kiểm tra xem hướng đệm (nextDirection) có hợp lệ không (có bị tường chặn
+            // không)
             if (nextDirection != Direction.NONE && canMove(nextDirection, map)) {
                 currentDirection = nextDirection;
-                // Có thể reset nextDirection = NONE nếu muốn phải bấm lại, 
+                // Có thể reset nextDirection = NONE nếu muốn phải bấm lại,
                 // nhưng giữ nguyên để Pac-Man rẽ liên tục nếu đè phím cũng được.
             }
 
@@ -66,16 +95,17 @@ public class Pacman {
             int tile = map[gridY][gridX];
             if (tile >= 4 && tile <= 7) {
                 if ((tile == 4 && currentDirection == Direction.UP) ||
-                    (tile == 5 && currentDirection == Direction.DOWN) ||
-                    (tile == 6 && currentDirection == Direction.LEFT) ||
-                    (tile == 7 && currentDirection == Direction.RIGHT)) {
+                        (tile == 5 && currentDirection == Direction.DOWN) ||
+                        (tile == 6 && currentDirection == Direction.LEFT) ||
+                        (tile == 7 && currentDirection == Direction.RIGHT)) {
                     currentSpeed = speed * 2; // +100% tốc độ khi xuôi chiều
                 } else if ((tile == 4 && currentDirection == Direction.DOWN) ||
-                           (tile == 5 && currentDirection == Direction.UP) ||
-                           (tile == 6 && currentDirection == Direction.RIGHT) ||
-                           (tile == 7 && currentDirection == Direction.LEFT)) {
+                        (tile == 5 && currentDirection == Direction.UP) ||
+                        (tile == 6 && currentDirection == Direction.RIGHT) ||
+                        (tile == 7 && currentDirection == Direction.LEFT)) {
                     currentSpeed = speed / 2; // -50% tốc độ khi ngược chiều
-                    if (currentSpeed < 1) currentSpeed = 1;
+                    if (currentSpeed < 1)
+                        currentSpeed = 1;
                 }
             }
         }
@@ -102,9 +132,9 @@ public class Pacman {
     // Kiểm tra xem 2 hướng có phải là ngược nhau không (đi quay lưng 180 độ)
     private boolean isOpposite(Direction dir1, Direction dir2) {
         return (dir1 == Direction.UP && dir2 == Direction.DOWN) ||
-               (dir1 == Direction.DOWN && dir2 == Direction.UP) ||
-               (dir1 == Direction.LEFT && dir2 == Direction.RIGHT) ||
-               (dir1 == Direction.RIGHT && dir2 == Direction.LEFT);
+                (dir1 == Direction.DOWN && dir2 == Direction.UP) ||
+                (dir1 == Direction.LEFT && dir2 == Direction.RIGHT) ||
+                (dir1 == Direction.RIGHT && dir2 == Direction.LEFT);
     }
 
     /*
@@ -114,7 +144,8 @@ public class Pacman {
      * Nếu ô tiếp theo là tường (giá trị 1) thì trả về false (bị chặn).
      */
     private boolean canMove(Direction dir, int[][] map) {
-        if (dir == Direction.NONE) return false;
+        if (dir == Direction.NONE)
+            return false;
 
         // Tính ra chỉ số cột (col) và hàng (row) hiện tại của Pac-Man trên mảng 2D
         int currentGridX = x / GameManager.TILE_SIZE;
@@ -137,6 +168,8 @@ public class Pacman {
             case RIGHT:
                 nextGridX += 1;
                 break;
+            case NONE:
+                break;
         }
 
         // Kiểm tra xem ô tiếp theo có bị out of bounds (vượt khỏi màn hình) không
@@ -145,30 +178,42 @@ public class Pacman {
         }
 
         // Kiểm tra xem ô tiếp theo có phải là Tường (1) hoặc Cửa sập đóng (9) không
-        if (map[nextGridY][nextGridX] == 1) return false;
-        if (map[nextGridY][nextGridX] == 9 && !GameManager.isGateOpen) return false;
-        
+        if (map[nextGridY][nextGridX] == 1)
+            return false;
+        if (map[nextGridY][nextGridX] == 9 && !GameManager.isGateOpen)
+            return false;
+
         return true;
     }
 
     public void render(GraphicsContext gc) {
         gc.setFill(Color.YELLOW);
-        
+
         double size = GameManager.TILE_SIZE - 4;
         double offset = 2;
-        
+
         // Tính toán góc há miệng
         double angle = 45 * Math.abs(Math.sin(animationFrame * 0.3));
         double startAngle = 0;
-        
+
         switch (currentDirection) {
-            case RIGHT: startAngle = angle; break;
-            case UP: startAngle = 90 + angle; break;
-            case LEFT: startAngle = 180 + angle; break;
-            case DOWN: startAngle = 270 + angle; break;
-            case NONE: startAngle = angle; break;
+            case RIGHT:
+                startAngle = angle;
+                break;
+            case UP:
+                startAngle = 90 + angle;
+                break;
+            case LEFT:
+                startAngle = 180 + angle;
+                break;
+            case DOWN:
+                startAngle = 270 + angle;
+                break;
+            case NONE:
+                startAngle = angle;
+                break;
         }
-        
+
         double extent = 360 - 2 * angle;
         gc.fillArc(x + offset, y + offset, size, size, startAngle, extent, javafx.scene.shape.ArcType.ROUND);
     }

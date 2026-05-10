@@ -19,7 +19,7 @@ public class GameManager {
     private int[][] map;
     private int cols = 20;
     private int rows = 19;
-    
+
     public static boolean isGateOpen = false;
     private int lastPacmanGridX = -1;
     private int lastPacmanGridY = -1;
@@ -45,7 +45,7 @@ public class GameManager {
     private boolean isPaused = false;
     private long pauseEndTime = 0;
     private long frightenedEndTime = 0;
-    
+
     private GameState gameState = GameState.MENU;
 
     public GameManager() {
@@ -63,7 +63,7 @@ public class GameManager {
         map = new int[rows][cols];
         totalDots = 0;
         isGateOpen = false; // Đóng cửa sập khi bắt đầu level mới
-        
+
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
                 map[r][c] = newMap[r][c];
@@ -78,7 +78,7 @@ public class GameManager {
     private void resetPositions() {
         // Khởi tạo Pac-Man (Ở hàng 12, cột 9 là ô trống ngay dưới chuồng ma)
         pacman = new Pacman(9 * TILE_SIZE, 12 * TILE_SIZE);
-        
+
         ghosts.clear();
         // Khởi tạo Blinky (Đỏ) - Xuất phát ngoài chuồng (Hàng 8, cột 9)
         ghosts.add(new Ghost(9 * TILE_SIZE, 8 * TILE_SIZE, GhostType.BLINKY));
@@ -88,14 +88,14 @@ public class GameManager {
         ghosts.add(new Ghost(10 * TILE_SIZE, 9 * TILE_SIZE, GhostType.INKY));
         // Khởi tạo Clyde (Cam) - Xuất phát trong chuồng (x=9, y=10 để không dính tường)
         ghosts.add(new Ghost(9 * TILE_SIZE, 10 * TILE_SIZE, GhostType.CLYDE));
-        
-        int newSpeed = 2; 
+
+        int newSpeed = 2;
         if (level >= 5) {
             newSpeed = 4;
         }
-        
+
         pacman.setSpeed(newSpeed);
-        for(Ghost g : ghosts) {
+        for (Ghost g : ghosts) {
             g.setSpeed(newSpeed);
         }
     }
@@ -140,19 +140,53 @@ public class GameManager {
             }
         }
     }
-    
+
     public void setUIManager(UIManager uiManager) {
         this.uiManager = uiManager;
     }
-    
+
     public void setGameState(GameState state) {
         this.gameState = state;
     }
-    
+
     public GameState getGameState() {
         return this.gameState;
     }
-    
+
+    public int getScore() {
+        return score;
+    }
+
+    public boolean hasSavedGame() {
+        return GameSessionStore.getInstance().hasSave();
+    }
+
+    public boolean canContinueGame() {
+        return isGameActive() || hasSavedGame();
+    }
+
+    public boolean saveCurrentGame() {
+        if (isGameOver) {
+            return false;
+        }
+
+        return GameSessionStore.getInstance().save(captureSnapshot());
+    }
+
+    public boolean continueSavedGame() {
+        GameSessionStore.Snapshot snapshot = GameSessionStore.getInstance().load();
+        if (snapshot == null) {
+            return false;
+        }
+
+        applySnapshot(snapshot);
+        return true;
+    }
+
+    public void clearSavedGame() {
+        GameSessionStore.getInstance().clear();
+    }
+
     public void resetGame() {
         score = 0;
         lives = 3;
@@ -164,17 +198,19 @@ public class GameManager {
         isPaused = false;
         initLevel();
     }
-    
+
     public boolean isGameActive() {
         return gameStarted && !isGameOver;
     }
 
     private void update() {
-        if (gameState != GameState.PLAYING) return;
-        if (isGameOver) return;
+        if (gameState != GameState.PLAYING)
+            return;
+        if (isGameOver)
+            return;
 
         long now = System.currentTimeMillis();
-        
+
         if (isPaused) {
             if (now > pauseEndTime) {
                 isPaused = false;
@@ -183,10 +219,8 @@ public class GameManager {
             }
         }
 
-        boolean anyFrightened = false;
-        for(Ghost g : ghosts) {
+        for (Ghost g : ghosts) {
             if (g.getState() == GhostState.FRIGHTENED) {
-                anyFrightened = true;
                 if (now > frightenedEndTime) {
                     g.setState(GhostState.CHASE);
                 }
@@ -197,11 +231,11 @@ public class GameManager {
         teleportEntity(pacman);
 
         pacman.update(map);
-        
+
         // Tìm Blinky để truyền vào update cho Inky
         Ghost blinky = ghosts.stream().filter(g -> g.getType() == GhostType.BLINKY).findFirst().orElse(null);
 
-        for(Ghost g : ghosts) {
+        for (Ghost g : ghosts) {
             teleportEntity(g);
             g.update(map, pacman, blinky);
         }
@@ -212,20 +246,24 @@ public class GameManager {
 
     // Xử lý điệu kiện đường hầm (đi ra cạnh trái vòng sang phải)
     private void teleportEntity(Pacman p) {
-        if (p.getX() < 0) p.setX((int)(canvas.getWidth() - TILE_SIZE));
-        if (p.getX() >= canvas.getWidth()) p.setX(0);
+        if (p.getX() < 0)
+            p.setX((int) (canvas.getWidth() - TILE_SIZE));
+        if (p.getX() >= canvas.getWidth())
+            p.setX(0);
     }
-    
+
     private void teleportEntity(Ghost g) {
-        if (g.getX() < 0) g.setX((int)(canvas.getWidth() - TILE_SIZE));
-        if (g.getX() >= canvas.getWidth()) g.setX(0);
+        if (g.getX() < 0)
+            g.setX((int) (canvas.getWidth() - TILE_SIZE));
+        if (g.getX() >= canvas.getWidth())
+            g.setX(0);
     }
 
     private void checkEat() {
         if (pacman.getX() % TILE_SIZE == 0 && pacman.getY() % TILE_SIZE == 0) {
             int gridX = pacman.getGridX();
             int gridY = pacman.getGridY();
-            
+
             // Xử lý giẫm lên Công tắc (Switch = 8)
             if ((gridX != lastPacmanGridX || gridY != lastPacmanGridY) && map[gridY][gridX] == 8) {
                 isGateOpen = !isGateOpen;
@@ -248,9 +286,9 @@ public class GameManager {
                     addScore(50);
                     totalDots--;
                     SoundManager.getInstance().playSound("powerup");
-                    
-                    comboMultiplier = 1; 
-                    for(Ghost g : ghosts) {
+
+                    comboMultiplier = 1;
+                    for (Ghost g : ghosts) {
                         g.setState(GhostState.FRIGHTENED);
                     }
                     frightenedEndTime = System.currentTimeMillis() + 7000;
@@ -275,7 +313,7 @@ public class GameManager {
     }
 
     private void checkCollisions() {
-        for(Ghost g : ghosts) {
+        for (Ghost g : ghosts) {
             double dx = pacman.getX() - g.getX();
             double dy = pacman.getY() - g.getY();
             double distance = Math.sqrt(dx * dx + dy * dy);
@@ -286,12 +324,13 @@ public class GameManager {
                     lives--;
                     isPaused = true;
                     pauseEndTime = System.currentTimeMillis() + 2000;
-                    
+
                     if (lives == 0) {
                         isGameOver = true;
                         gameStarted = false;
+                        clearSavedGame();
                         if (uiManager != null) {
-                            uiManager.showGameOver();
+                            uiManager.showGameOver(score);
                         }
                     } else {
                         resetPositions();
@@ -319,16 +358,16 @@ public class GameManager {
                 if (map[row][col] == 1) {
                     if (level == 1) {
                         // Tường neon retro xanh lơ
-                        gc.setFill(Color.rgb(0, 0, 80)); 
+                        gc.setFill(Color.rgb(0, 0, 80));
                         gc.fillRect(tileX, tileY, TILE_SIZE, TILE_SIZE);
-                        gc.setStroke(Color.CYAN); 
+                        gc.setStroke(Color.CYAN);
                         gc.setLineWidth(2);
                         gc.strokeRoundRect(tileX + 2, tileY + 2, TILE_SIZE - 4, TILE_SIZE - 4, 8, 8);
                     } else {
                         // Phân Xưởng Cơ Học: Tường màu Đồng/Cam
-                        gc.setFill(Color.rgb(80, 40, 0)); 
+                        gc.setFill(Color.rgb(80, 40, 0));
                         gc.fillRect(tileX, tileY, TILE_SIZE, TILE_SIZE);
-                        gc.setStroke(Color.ORANGE); 
+                        gc.setStroke(Color.ORANGE);
                         gc.setLineWidth(2);
                         gc.strokeRoundRect(tileX + 2, tileY + 2, TILE_SIZE - 4, TILE_SIZE - 4, 8, 8);
                     }
@@ -350,13 +389,17 @@ public class GameManager {
                     gc.setFill(Color.rgb(100, 100, 100)); // Màu xám cho băng chuyền
                     gc.fillRect(tileX + 2, tileY + 2, TILE_SIZE - 4, TILE_SIZE - 4);
                     gc.setFill(Color.YELLOW);
-                    double cx = tileX + TILE_SIZE/2.0;
-                    double cy = tileY + TILE_SIZE/2.0;
+                    double cx = tileX + TILE_SIZE / 2.0;
+                    double cy = tileY + TILE_SIZE / 2.0;
                     // Vẽ mũi tên đơn giản
-                    if (map[row][col] == 4) gc.fillPolygon(new double[]{cx-5, cx+5, cx}, new double[]{cy+5, cy+5, cy-5}, 3); // UP
-                    if (map[row][col] == 5) gc.fillPolygon(new double[]{cx-5, cx+5, cx}, new double[]{cy-5, cy-5, cy+5}, 3); // DOWN
-                    if (map[row][col] == 6) gc.fillPolygon(new double[]{cx+5, cx+5, cx-5}, new double[]{cy-5, cy+5, cy}, 3); // LEFT
-                    if (map[row][col] == 7) gc.fillPolygon(new double[]{cx-5, cx-5, cx+5}, new double[]{cy-5, cy+5, cy}, 3); // RIGHT
+                    if (map[row][col] == 4)
+                        gc.fillPolygon(new double[] { cx - 5, cx + 5, cx }, new double[] { cy + 5, cy + 5, cy - 5 }, 3); // UP
+                    if (map[row][col] == 5)
+                        gc.fillPolygon(new double[] { cx - 5, cx + 5, cx }, new double[] { cy - 5, cy - 5, cy + 5 }, 3); // DOWN
+                    if (map[row][col] == 6)
+                        gc.fillPolygon(new double[] { cx + 5, cx + 5, cx - 5 }, new double[] { cy - 5, cy + 5, cy }, 3); // LEFT
+                    if (map[row][col] == 7)
+                        gc.fillPolygon(new double[] { cx - 5, cx - 5, cx + 5 }, new double[] { cy - 5, cy + 5, cy }, 3); // RIGHT
                 } else if (map[row][col] == 8) {
                     // Công tắc (Switch)
                     gc.setFill(Color.rgb(50, 50, 50));
@@ -367,9 +410,9 @@ public class GameManager {
                     // Cửa sập (Gate)
                     if (!isGateOpen) {
                         gc.setFill(Color.rgb(200, 0, 0)); // Đóng (màu đỏ)
-                        gc.fillRect(tileX, tileY + TILE_SIZE/4.0, TILE_SIZE, TILE_SIZE/2.0);
+                        gc.fillRect(tileX, tileY + TILE_SIZE / 4.0, TILE_SIZE, TILE_SIZE / 2.0);
                         gc.setStroke(Color.WHITE);
-                        gc.strokeLine(tileX, tileY + TILE_SIZE/2.0, tileX + TILE_SIZE, tileY + TILE_SIZE/2.0);
+                        gc.strokeLine(tileX, tileY + TILE_SIZE / 2.0, tileX + TILE_SIZE, tileY + TILE_SIZE / 2.0);
                     } else {
                         gc.setFill(Color.rgb(0, 100, 0, 0.5)); // Mở (màu xanh lá bán trong suốt)
                         gc.fillRect(tileX, tileY, TILE_SIZE, 4);
@@ -381,7 +424,7 @@ public class GameManager {
 
         if (!isGameOver) {
             pacman.render(gc);
-            for(Ghost g : ghosts) {
+            for (Ghost g : ghosts) {
                 g.render(gc);
             }
         }
@@ -392,5 +435,54 @@ public class GameManager {
         gc.fillText("LIVES: " + lives, canvas.getWidth() - 90, 20);
         gc.fillText("LEVEL: " + level, canvas.getWidth() / 2 - 30, 20);
     }
-}
 
+    private GameSessionStore.Snapshot captureSnapshot() {
+        List<GameSessionStore.GhostSnapshot> ghostSnapshots = new ArrayList<>();
+        for (Ghost ghost : ghosts) {
+            ghostSnapshots.add(new GameSessionStore.GhostSnapshot(ghost.getType(), ghost.getX(), ghost.getY(),
+                    ghost.getSpeed(), ghost.getState(), ghost.getCurrentDirection()));
+        }
+
+        int[][] mapCopy = new int[map.length][map[0].length];
+        for (int row = 0; row < map.length; row++) {
+            System.arraycopy(map[row], 0, mapCopy[row], 0, map[row].length);
+        }
+
+        return new GameSessionStore.Snapshot(score, lives, comboMultiplier, extraLifeGiven, level, totalDots,
+                isGateOpen, lastPacmanGridX, lastPacmanGridY, pacman.getX(), pacman.getY(),
+                pacman.getCurrentDirection(), pacman.getNextDirection(), mapCopy, ghostSnapshots);
+    }
+
+    private void applySnapshot(GameSessionStore.Snapshot snapshot) {
+        score = snapshot.score();
+        lives = snapshot.lives();
+        comboMultiplier = snapshot.comboMultiplier();
+        extraLifeGiven = snapshot.extraLifeGiven();
+        level = snapshot.level();
+        totalDots = snapshot.totalDots();
+        isGateOpen = snapshot.isGateOpen();
+        lastPacmanGridX = snapshot.lastPacmanGridX();
+        lastPacmanGridY = snapshot.lastPacmanGridY();
+        map = snapshot.map();
+
+        pacman = new Pacman(snapshot.pacmanX(), snapshot.pacmanY());
+        pacman.setSpeed(2);
+        pacman.setCurrentDirection(snapshot.pacmanDirection());
+        pacman.setNextDirection(snapshot.pacmanNextDirection());
+
+        ghosts = new ArrayList<>();
+        for (GameSessionStore.GhostSnapshot ghostSnapshot : snapshot.ghostSnapshots()) {
+            Ghost ghost = new Ghost(ghostSnapshot.x(), ghostSnapshot.y(), ghostSnapshot.type());
+            ghost.setSpeed(ghostSnapshot.speed());
+            ghost.setState(ghostSnapshot.state());
+            ghost.setCurrentDirection(ghostSnapshot.direction());
+            ghosts.add(ghost);
+        }
+
+        gameStarted = true;
+        isGameOver = false;
+        isPaused = false;
+        pauseEndTime = 0;
+        frightenedEndTime = 0;
+    }
+}
